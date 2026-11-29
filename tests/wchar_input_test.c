@@ -211,6 +211,8 @@ static void test_settings_file(void) {
     assert(GetTempFileNameW(dir,L"tst",0,file));
     reset_mock();
     assert(read_settings(file,&out) == -1); /* empty */
+    assert(run_from_settings(NULL,FALSE,file) == 1);
+    assert(call_count == 0 && wait_count == 0 && dialog_count == 1);
     assert(encode_settings(&default_settings,data));
     for (int pass = 0; pass < 2; ++pass) {
         HANDLE h = CreateFileW(file,GENERIC_WRITE,0,NULL,TRUNCATE_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
@@ -220,6 +222,9 @@ static void test_settings_file(void) {
         assert(CloseHandle(h));
         assert(read_settings(file,&out) == (pass ? -1 : 1));
     }
+    reset_mock();
+    assert(run_from_settings(NULL,FALSE,file) == 1);
+    assert(call_count == 0 && wait_count == 0 && dialog_count == 1);
     assert(DeleteFileW(file));
     assert(read_settings(file,&out) == 0);
     assert(memcmp(&out,&default_settings,sizeof(out)) == 0);
