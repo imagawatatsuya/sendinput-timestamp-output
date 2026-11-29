@@ -54,7 +54,7 @@ GCCのバージョンが対応する場合のみ、開発時に -fanalyzer を�
 ```powershell
 & $gcc -std=c11 -Wall -Wextra -Wformat=2 -Werror=format-security -fanalyzer -finput-charset=UTF-8 -c get_time_sendinput_win_wchar.c -o wchar_analyze.o
 if ($LASTEXITCODE -ne 0) { throw 'Static analysis build failed' }
-& $gcc -std=c11 -Wall -Wextra -O2 -finput-charset=UTF-8 -fstack-protector-strong tests/wchar_input_test.c -o wchar_input_test.exe -luser32
+& $gcc -std=c11 -Wall -Wextra -O2 -finput-charset=UTF-8 -fstack-protector-strong tests/wchar_input_test.c -o wchar_input_test.exe -luser32 -lgdi32
 if ($LASTEXITCODE -ne 0) { throw 'Test build failed' }
 .\wchar_input_test.exe
 if ($LASTEXITCODE -ne 0) { throw 'Tests failed' }
@@ -96,5 +96,5 @@ if ($LASTEXITCODE -ne 0) { throw 'Tests failed' }
 | 既存単体テスト | スタック保護付きで合格報告あり |
 | 静的解析・スタック保護生成・簡易実機試験 | 日本語曜日版で合格報告あり |
 | 正式負荷・回帰試験、ASCII版の検証 | 未完了 |
-| GUIの実装 | 未着手 |
+| GUIの実装 | feature/timestamp-settings に実装済み。Windows試験待ち（本書の既存検証とは別） |
 | main統合・リリース | 未実施 |
