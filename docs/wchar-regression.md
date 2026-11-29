@@ -35,9 +35,11 @@ tests/wchar_input_test.c は SendInput / Sleep / GetLastError / MessageBoxA を�
 リポジトリルートのコマンドプロンプトで実行:
 
 ```bat
-gcc -std=c11 -Wall -Wextra -O2 -finput-charset=UTF-8 tests/wchar_input_test.c -o wchar_input_test.exe -luser32
+gcc -std=c11 -Wall -Wextra -O2 -finput-charset=UTF-8 tests/wchar_input_test.c -o wchar_input_test.exe -luser32 -lgdi32
 wchar_input_test.exe
 ```
+
+設定GUI追加版では別途 [GUI実装・テスト手順](gui-implementation.md) の設定ファイル・和暦・実機試験を実施する。
 
 単体テストはブラウザ、IME、UIPI、実際のフォーカス遷移、OSによるイベント受理を再現しない。実機試験の代替ではない。
 
