@@ -1,24 +1,21 @@
 # タイムスタンプ入力
 
-入力欄に現在の日付と時刻を入れる Windows 用ツールです。初期設定では `2026/11/29(日) 18:00:00` のように入力します。
+## 初心者向けの使い方
 
-## ダウンロード
+Windows 11（64ビット）で、入力欄に現在の日付と時刻を入れるツールです。インストールは不要です。
 
-Windows 11（64ビット）向けです。ダウンロードしたEXEを「ドキュメント」などの自分で書き込めるフォルダーに置いてください。インストールは不要です。
+### 1. 配布EXEで日付と時刻を入力する
 
-[最新版のEXEをダウンロード](https://github.com/imagawatatsuya/sendinput-timestamp-output/releases/latest/download/get_time_sendinput_win_wchar.exe) · [リリース情報](https://github.com/imagawatatsuya/sendinput-timestamp-output/releases/latest)
-
-## 日付と時刻を入力する
-
-1. エクスプローラーで、EXEを置いたフォルダーを開いておきます。
-2. ChromeやEdgeなどで、入力したい欄をクリックします。最初は、送信や保存を伴わない入力欄で試してください。
-3. エクスプローラーに切り替え、`get_time_sendinput_win_wchar.exe` をダブルクリックします。アプリが直前のウィンドウに戻り、時刻を入力します。
+1. [最新版のEXEをダウンロード](https://github.com/imagawatatsuya/sendinput-timestamp-output/releases/latest/download/get_time_sendinput_win_wchar.exe)し、「ドキュメント」などの自分で書き込めるフォルダーに置きます。
+2. エクスプローラーで、EXEを置いたフォルダーを開いておきます。
+3. ChromeやEdgeなどで、入力したい欄をクリックします。最初は、送信や保存を伴わない入力欄で試してください。
+4. エクスプローラーに切り替え、`get_time_sendinput_win_wchar.exe` をダブルクリックします。アプリが直前のウィンドウに戻り、初期設定では `2026/11/29(日) 18:00:00` のように入力します。
 
 別の場所に入力された場合は、入力欄をクリックしてからEXEを開くまでの間、ほかのウィンドウを挟んでいないか確認してください。日本語入力の変換中は、変換を確定してから起動してください。
 
-## 出力の書式を変える
+### 2. 設定GUIで出力の書式を変える
 
-「タイムスタンプ設定」ショートカットがある場合は、それを開きます。なければ次の手順で作れます。
+**「タイムスタンプ設定」ショートカットを開きます。** 設定GUIは、配布EXEに `--settings` を付けて起動します。ショートカットがなければ、初回だけ次の手順で作ります。
 
 1. エクスプローラーでEXEを右クリックし、**送る → デスクトップ（ショートカットを作成）** を選びます。「送る」が見えない場合は **その他のオプションを表示** を開きます。
 2. デスクトップにできたショートカットを右クリックし、**プロパティ → ショートカット** を開きます。
@@ -40,5 +37,6 @@ Windows 11（64ビット）向けです。ダウンロードしたEXEを「ド�
 
 ## 関連リンク
 
+- [リリース情報](https://github.com/imagawatatsuya/sendinput-timestamp-output/releases/latest)
 - ソースからビルドする方へ。[ビルド手順](docs/security-hardening.md#1-ビルド)にはASCII高速版の手順もあります。
 - 貼り付け先を自分で選びたい場合。[クリップボードに日時をコピーする姉妹ツール](https://github.com/imagawatatsuya/get-timestamp-clipboard-exe)
