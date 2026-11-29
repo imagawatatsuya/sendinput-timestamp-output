@@ -4,6 +4,11 @@
 *.build.tmp
 
 # Per-executable local preferences, not source artifacts
-/timestamp.cfg
-/timestamp.cfg.tmp
-/timestamp.cfg.*.tmp
+timestamp.cfg
+timestamp.cfg.tmp
+timestamp.cfg.*.tmp
+
+# Local build, audit and launch files
+/.timestamp-codex-*/
+/タイムスタンプ/
+*.lnk

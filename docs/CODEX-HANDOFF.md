@@ -4,7 +4,7 @@
 
 Windows 11の実機で、設定GUI付き日本語曜日版をビルドし、欠陥修正・セキュリティ検証・容量計測・回帰試験まで進める。単なる調査報告ではなく、修正可能な問題は修正し、再ビルドと再試験を行う。
 
-- 作業ディレクトリ: C:\Users\ABC\Documents\GitHub\sendinput-timestamp-output
+- 作業ディレクトリ: このリポジトリをクローンしたフォルダ
 - 作業ブランチ: feature/timestamp-settings
 - GUI初期実装のコミット: 369ef1ebac7b1193bc62919a659b0e42d85f61c4
 - 比較基準: security/hardening (e1286066d619392bcc34f1da5fa7dbc8a90daeec)
