@@ -17,14 +17,14 @@ Get-Command gcc.exe -All | Select-Object Source
 候補のパス・導入元を人間が確認し、次の例のパスを実環境のものに置き換える。
 
 ```powershell
-$gcc = 'C:\msys64\ucrt64\bin\gcc.exe'
+$gcc = 'C:\msys64\mingw64\bin\gcc.exe'
 & .\compile_get_time_sendinput_win_wchar.bat $gcc
 if ($LASTEXITCODE -ne 0) { throw 'Build failed; do not release.' }
 ```
 
 ASCII版も同じ方法。バッチはUTF-8入力、フォーマット文字列の警告、ASLR/NXフラグを明示し、一時EXEへのコンパイルに成功した場合のみ最終EXEを置換する。既存のEXEは失敗時に残る場合があるので終了コードを必ず確認する。
 
-ビルドオプション: `-Wall -Wextra -Wformat=2 -Werror=format-security -O2 -s -finput-charset=UTF-8`、`-mwindows -Wl,--dynamicbase,--nxcompat`、従来の各リンクライブラリ。
+ビルドオプション: `-Wall -Wextra -Wformat=2 -Werror=format-security -O2 -s -finput-charset=UTF-8`、`-mwindows -Wl,--dynamicbase,--nxcompat`、従来の各リンクライブラリ。日本語曜日版はさらに `-fstack-protector-strong` を指定する。ASCII版は未検証のため今回のスタック保護適用対象外。
 
 ## 2. PE検査・ハッシュ
 
@@ -54,7 +54,7 @@ GCCのバージョンが対応する場合のみ、開発時に -fanalyzer を�
 ```powershell
 & $gcc -std=c11 -Wall -Wextra -Wformat=2 -Werror=format-security -fanalyzer -finput-charset=UTF-8 -c get_time_sendinput_win_wchar.c -o wchar_analyze.o
 if ($LASTEXITCODE -ne 0) { throw 'Static analysis build failed' }
-& $gcc -std=c11 -Wall -Wextra -O2 -finput-charset=UTF-8 tests/wchar_input_test.c -o wchar_input_test.exe -luser32
+& $gcc -std=c11 -Wall -Wextra -O2 -finput-charset=UTF-8 -fstack-protector-strong tests/wchar_input_test.c -o wchar_input_test.exe -luser32
 if ($LASTEXITCODE -ne 0) { throw 'Test build failed' }
 .\wchar_input_test.exe
 if ($LASTEXITCODE -ne 0) { throw 'Tests failed' }
@@ -62,7 +62,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Tests failed' }
 
 コンパイラの診断は目視で確認する。従来版と同一条件でEXE容量・依存DLL・主要入力先の動作を比較する。[実機試験](wchar-regression.md)を参照。秀丸・WordのIMEによる変換は既知の制約。改修前より悪化してはならない。
 
-スタック保護（-fstack-protector-strong）は候補。実際のEXEのインポート、サイズ、実行環境を比較し、追加DLLが不要で回帰がないことを確認してから導入する。保護の有無は現時点で未確認。ASCII版のIME復元、SendMessageWの同期停止、部分送信エラーは別途保守課題とする。
+日本語曜日版のスタック保護（-fstack-protector-strong）は、2026-11-29の利用者による試験結果を受けてビルドバッチに採用した。結果は [検証記録](security-verification-2026-11-29.md) を参照。正式配布前には最新コミットから再ビルドし、PE検査と回帰試験を再実施する。ASCII版のIME復元、SendMessageWの同期停止、部分送信エラーは別途保守課題とする。
 
 ## 4. 配布ゲート
 
@@ -88,11 +88,13 @@ if ($LASTEXITCODE -ne 0) { throw 'Tests failed' }
 
 | 項目 | 状態 |
 | --- | --- |
-| ビルドスクリプト改修 | 実装済み・Windowsでの試験待ち |
-| PE検査スクリプト | 実装済み・Windowsでの試験待ち |
+| ビルドスクリプト改修 | 実装済み。日本語曜日版のスタック保護付き試験ビルド成功報告あり。最終バッチ再実行待ち |
+| PE検査スクリプト | 日本語曜日版の試験EXEで合格 |
 | 配布・AI開発方針 | 文書化済み |
 | 旧EXEのPE・SHA-256検査 | 未実施 |
-| 新EXEのビルド・PE検査 | 未実施 |
-| 既存単体テスト | 改修前に利用者の実機で合格報告あり・再実行待ち |
+| 新EXEのビルド・PE検査 | 試験版で合格。正式配布用EXEは未生成 |
+| 既存単体テスト | スタック保護付きで合格報告あり |
+| 静的解析・スタック保護生成・簡易実機試験 | 日本語曜日版で合格報告あり |
+| 正式負荷・回帰試験、ASCII版の検証 | 未完了 |
 | GUIの実装 | 未着手 |
 | main統合・リリース | 未実施 |
