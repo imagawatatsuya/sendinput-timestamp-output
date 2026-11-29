@@ -6,7 +6,7 @@ rem ================================================================
 set SRC_FILE=get_time_sendinput_win_wchar.c
 set EXE_FILE=get_time_sendinput_win_wchar.exe
 set COMPILER=gcc
-set C_FLAGS=-Wall -O2 -s
+set C_FLAGS=-Wall -O2 -s -finput-charset=UTF-8
 set LIBS=-luser32 -lgdi32 -mwindows
 
 where %COMPILER% > nul 2> nul
