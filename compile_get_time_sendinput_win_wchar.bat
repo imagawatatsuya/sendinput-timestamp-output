@@ -11,7 +11,7 @@ pushd "%~dp0" || exit /b 1
 set "SRC_FILE=get_time_sendinput_win_wchar.c"
 set "EXE_FILE=get_time_sendinput_win_wchar.exe"
 set "TMP_FILE=get_time_sendinput_win_wchar.build.tmp.exe"
-set "C_FLAGS=-Wall -Wextra -Wformat=2 -Werror=format-security -O2 -s -finput-charset=UTF-8"
+set "C_FLAGS=-Wall -Wextra -Wformat=2 -Werror=format-security -O2 -s -finput-charset=UTF-8 -fstack-protector-strong"
 set "LIBS=-luser32 -lgdi32 -mwindows -Wl,--dynamicbase,--nxcompat"
 
 echo Compiler: "%COMPILER%"
