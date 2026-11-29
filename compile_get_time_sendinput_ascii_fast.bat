@@ -10,7 +10,7 @@ set "COMPILER=%~f1"
 pushd "%~dp0" || exit /b 1
 set "SRC_FILE=get_time_sendinput_ascii_fast.c"
 set "EXE_FILE=get_time_sendinput_ascii_fast.exe"
-set "TMP_FILE=get_time_sendinput_ascii_fast.exe.build.tmp"
+set "TMP_FILE=get_time_sendinput_ascii_fast.build.tmp.exe"
 set "C_FLAGS=-Wall -Wextra -Wformat=2 -Werror=format-security -O2 -s -finput-charset=UTF-8"
 set "LIBS=-luser32 -lgdi32 -limm32 -mwindows -Wl,--dynamicbase,--nxcompat"
 
