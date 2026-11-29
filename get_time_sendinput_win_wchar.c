@@ -65,7 +65,10 @@ static BOOL encode_settings(const SETTINGS *s, unsigned char data[CONFIG_SIZE]) 
 /* Portable settings beside the executable, never relative to the working directory. */
 static BOOL settings_path(wchar_t path[MAX_PATH], const wchar_t *name) {
     DWORD n = GetModuleFileNameW(NULL, path, MAX_PATH);
-    if (!n || n >= MAX_PATH) return FALSE;
+    if (!n || n >= MAX_PATH || n < 3 || path[1] != L':' || path[2] != L'\\') return FALSE;
+    wchar_t root[4] = {path[0],L':',L'\\',L'\0'};
+    UINT drive = GetDriveTypeW(root);
+    if (drive != DRIVE_FIXED && drive != DRIVE_REMOVABLE && drive != DRIVE_RAMDISK) return FALSE;
     wchar_t *slash = wcsrchr(path, L'\\');
     if (!slash) return FALSE;
     size_t prefix = (size_t)(slash - path) + 1, len = wcslen(name);
@@ -149,14 +152,14 @@ static BOOL era_year(OUTPUT *o, const SETTINGS *s, const SYSTEMTIME *t) {
     if (!era[0]) return FALSE;
     for (const wchar_t *p = era; *p; ++p)
         if (*p < 0x3400 || *p > 0x9fff) return FALSE;
-    if (wcscmp(year, L"元") == 0) y = 1;
+    if (wcscmp(year, L"元") == 0 || wcscmp(year, L"元年") == 0) y = 1;
     else {
         for (const wchar_t *p = year; *p; ++p) {
             if (*p < L'0' || *p > L'9' || y > 999) return FALSE;
             y = y*10 + (unsigned)(*p - L'0');
         }
     }
-    if (!y || y > t->wYear) return FALSE;
+    if (!y || y >= t->wYear) return FALSE;
     if (s->v[CALENDAR] == 3) {
         static const wchar_t *const names[] = {L"令和",L"平成",L"昭和",L"大正",L"明治"};
         static const wchar_t *const letters[] = {L"R",L"H",L"S",L"T",L"M"};
@@ -379,6 +382,16 @@ static int run_timestamp(const SETTINGS *s) {
     return send_wide_string_as_unicode_input(stamp) ? 0 : 1;
 }
 
+static int run_from_settings(HINSTANCE instance, BOOL gui, const wchar_t *path) {
+    SETTINGS s = default_settings;
+    int state = read_settings(path,&s);
+    if (state < 0) {
+        show_error_message("Invalid or unreadable timestamp.cfg. Input cancelled. Open --settings to repair.");
+        if (!gui) return 1;
+        s = default_settings;
+    }
+    return gui ? show_settings(instance,path,&s) : run_timestamp(&s);
+}
 int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR command, int show) {
     UNREFERENCED_PARAMETER(previous);
     UNREFERENCED_PARAMETER(show);
@@ -388,18 +401,11 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR command, int sh
         return 1;
     }
     wchar_t path[MAX_PATH];
-    SETTINGS s = default_settings;
     if (!settings_path(path,L"timestamp.cfg")) {
-        show_error_message("Cannot resolve settings path.");
+        show_error_message("Cannot resolve local settings path.");
         return 1;
     }
-    int state = read_settings(path,&s);
-    if (state < 0) {
-        show_error_message("Invalid or unreadable timestamp.cfg. Input cancelled. Open --settings to repair.");
-        if (!gui) return 1;
-        s = default_settings;
-    }
-    return gui ? show_settings(instance,path,&s) : run_timestamp(&s);
+    return run_from_settings(instance,gui,path);
 }
 
 // --- ワイド文字列を Unicode キー入力として送信する関数 ---
