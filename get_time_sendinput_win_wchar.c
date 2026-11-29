@@ -1,14 +1,15 @@
 // get_time_sendinput_win_wchar.c (ワイド文字曜日・フォーマット版, 先にAlt+Tab)
-// ★ソースファイルは UTF-8 で保存しても Shift_JIS で保存しても動作するはずです★
+// ソースファイルは UTF-8 で保存する。
 
 #include <stdio.h>  // snprintf (エラーメッセージ用), swprintf_s (時刻フォーマット用)
-#include <stdlib.h>
+#include <string.h> // memset
 #include <time.h>
 #include <windows.h>
 #include <wchar.h>  // wchar_t, swprintf_s など
 
 // --- 定数 ---
 #define WIDE_BUFFER_SIZE 256 // ワイド文字バッファサイズ
+// 実運用での入力の確実性を優先した待機値。実機での回帰検証なしに短縮しない。
 #define INPUT_WAIT_MS 1
 #define STARTUP_WAIT_MS 100
 #define ALT_TAB_WAIT_MS 50
@@ -19,9 +20,9 @@
 const wchar_t* wday_jp_w[] = {L"日", L"月", L"火", L"水", L"木", L"金", L"土"};
 
 // --- プロトタイプ宣言 ---
-void send_wide_string_as_unicode_input(const wchar_t* wstr); // ワイド文字列を受け取る関数
+BOOL send_wide_string_as_unicode_input(const wchar_t* wstr); // ワイド文字列を受け取る関数
 void show_error_message(const char* message); // エラーメッセージは char* のまま
-void send_alt_tab();
+BOOL send_alt_tab(void);
 
 // --- エントリーポイント ---
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow) {
@@ -35,7 +36,9 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 #endif
 
     // --- 先に Alt+Tab を送信 ---
-    send_alt_tab();
+    if (!send_alt_tab()) {
+        return 1;
+    }
 
     // --- Alt+Tab によるウィンドウ切り替えとフォーカス安定を待つ ---
 #if POST_ALT_TAB_WAIT_MS > 0
@@ -49,7 +52,10 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     int written;
 
     // --- 現在時刻取得 ---
-    time(&now);
+    if (time(&now) == (time_t)-1) {
+        show_error_message("Failed to get current time after Alt+Tab.");
+        return 1;
+    }
     if (localtime_s(&local_time, &now) != 0) {
         show_error_message("Failed to get local time after Alt+Tab.");
         return 1;
@@ -76,13 +82,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     }
 
     // --- ★ SendInput でワイド文字列を直接送信 ---
-    send_wide_string_as_unicode_input(time_string_w);
-
-    return 0;
+    return send_wide_string_as_unicode_input(time_string_w) ? 0 : 1;
 }
 
 // --- ワイド文字列を Unicode キー入力として送信する関数 ---
-void send_wide_string_as_unicode_input(const wchar_t* wstr) {
+BOOL send_wide_string_as_unicode_input(const wchar_t* wstr) {
     // ★ MultiByteToWideChar は不要になった ★
     INPUT input[2];
     memset(input, 0, sizeof(input));
@@ -99,40 +103,73 @@ void send_wide_string_as_unicode_input(const wchar_t* wstr) {
         input[1].ki.wScan = wstr[i];
 
         // KeyDownとKeyUpを送信
-        if (SendInput(2, input, sizeof(INPUT)) == 0) {
-            char error_buf[128]; // エラーメッセージは char で作成
+        UINT sent = SendInput(2, input, sizeof(INPUT));
+        if (sent != 2) {
+            DWORD error = GetLastError();
+            // KeyDown だけが登録された場合は KeyUp のみを補う。
+            // 文字の再送は重複の恐れがあるため行わない。
+            BOOL cleanup_ok = TRUE;
+            if (sent == 1) {
+                cleanup_ok = SendInput(1, &input[1], sizeof(INPUT)) == 1;
+            }
+            char error_buf[256];
             snprintf(error_buf, sizeof(error_buf),
-                     "SendInput failed for char U+%04X (Error: %lu)",
-                     (unsigned int)wstr[i], GetLastError());
+                     "SendInput failed for char U+%04X (%u/2 events, Error: %lu)."
+                     " Output may be incomplete.%s",
+                     (unsigned int)wstr[i], sent, (unsigned long)error,
+                     cleanup_ok ? "" : " Key release failed.");
             show_error_message(error_buf);
-            // ここで return する場合、呼び出し元での後続処理（Alt+Tabなど）は実行されない
-            return;
+            return FALSE;
         }
 
     #if INPUT_WAIT_MS > 0
         Sleep(INPUT_WAIT_MS);
     #endif
     }
-    // 正常終了
+    return TRUE;
 }
 
 // --- エラーメッセージをメッセージボックスで表示する関数 ---
-// (変更なし - MessageBoxA を使うので char* のまま)
+// エラーメッセージは ASCII に限定する。
 void show_error_message(const char* message) {
     MessageBoxA(NULL, message, "Get Time SendInput Error", MB_OK | MB_ICONERROR | MB_SYSTEMMODAL);
 }
 
 // --- Alt+Tab を送信する関数 ---
-// (変更なし)
-void send_alt_tab() {
+// 正常時は従来と同じ4回の送信・3回の待機を維持する。
+BOOL send_alt_tab(void) {
     INPUT inputs[4] = {0};
     inputs[0].type = INPUT_KEYBOARD; inputs[0].ki.wVk = VK_MENU;
     inputs[1].type = INPUT_KEYBOARD; inputs[1].ki.wVk = VK_TAB;
     inputs[2].type = INPUT_KEYBOARD; inputs[2].ki.wVk = VK_TAB; inputs[2].ki.dwFlags = KEYEVENTF_KEYUP;
     inputs[3].type = INPUT_KEYBOARD; inputs[3].ki.wVk = VK_MENU; inputs[3].ki.dwFlags = KEYEVENTF_KEYUP;
-    SendInput(1, &inputs[0], sizeof(INPUT)); Sleep(ALT_TAB_WAIT_MS);
-    SendInput(1, &inputs[1], sizeof(INPUT)); Sleep(ALT_TAB_WAIT_MS);
-    SendInput(1, &inputs[2], sizeof(INPUT)); Sleep(ALT_TAB_WAIT_MS);
-    SendInput(1, &inputs[3], sizeof(INPUT));
-    // エラーチェックは省略
+
+    for (int i = 0; i < 4; ++i) {
+        if (SendInput(1, &inputs[i], sizeof(INPUT)) != 1) {
+            DWORD error = GetLastError();
+            BOOL cleanup_ok = TRUE;
+            // 送信済みの押下に対してのみ、解放を試みる。
+            // Tab の解放前に失敗した場合は Tab を先に解放する。
+            if (i == 2 && SendInput(1, &inputs[2], sizeof(INPUT)) != 1) {
+                cleanup_ok = FALSE;
+            }
+            if (i > 0 && SendInput(1, &inputs[3], sizeof(INPUT)) != 1) {
+                cleanup_ok = FALSE;
+            }
+
+            char error_buf[256];
+            snprintf(error_buf, sizeof(error_buf),
+                     "Alt+Tab failed at event %d/4 (Error: %lu)."
+                     " Timestamp input cancelled.%s",
+                     i + 1, (unsigned long)error,
+                     cleanup_ok ? "" : " Key release failed.");
+            show_error_message(error_buf);
+            return FALSE;
+        }
+
+        if (i < 3) {
+            Sleep(ALT_TAB_WAIT_MS);
+        }
+    }
+    return TRUE;
 }
