@@ -1,36 +1,41 @@
 @echo off
-rem ================================================================
-rem  get_time_sendinput_ascii_fast.c をコンパイル (ASCII高速版)
-rem ================================================================
+setlocal DisableDelayedExpansion
+rem Use a trusted MinGW-w64 GCC executable by absolute path.
+rem Usage: compile_get_time_sendinput_ascii_fast.bat "C:\path\to\gcc.exe"
+if "%~1"=="" goto :usage
+if /i not "%~1"=="%~f1" goto :usage
+if /i not "%~nx1"=="gcc.exe" goto :usage
+if not exist "%~f1" goto :usage
+set "COMPILER=%~f1"
+pushd "%~dp0" || exit /b 1
+set "SRC_FILE=get_time_sendinput_ascii_fast.c"
+set "EXE_FILE=get_time_sendinput_ascii_fast.exe"
+set "TMP_FILE=get_time_sendinput_ascii_fast.build.tmp.exe"
+set "C_FLAGS=-Wall -Wextra -Wformat=2 -Werror=format-security -O2 -s -finput-charset=UTF-8"
+set "LIBS=-luser32 -lgdi32 -limm32 -mwindows -Wl,--dynamicbase,--nxcompat"
 
-set SRC_FILE=get_time_sendinput_ascii_fast.c
-set EXE_FILE=get_time_sendinput_ascii_fast.exe
-set COMPILER=gcc
-set C_FLAGS=-Wall -O2 -s
-set LIBS=-luser32 -lgdi32 -limm32 -mwindows
+echo Compiler: "%COMPILER%"
+"%COMPILER%" --version
+if errorlevel 1 goto :failed
+echo Compiling "%SRC_FILE%" to "%EXE_FILE%"...
+if exist "%TMP_FILE%" del /q "%TMP_FILE%"
+if exist "%TMP_FILE%" goto :failed
+"%COMPILER%" "%SRC_FILE%" %C_FLAGS% -o "%TMP_FILE%" %LIBS%
+if errorlevel 1 goto :failed
+if not exist "%TMP_FILE%" goto :failed
+move /y "%TMP_FILE%" "%EXE_FILE%" >nul
+if errorlevel 1 goto :failed
+echo COMPILE SUCCESSFUL: "%EXE_FILE%"
+popd
+exit /b 0
 
-where %COMPILER% > nul 2> nul
-if errorlevel 1 (
-    echo Error: '%COMPILER%' command not found.
-    goto :error_end
-)
+:failed
+if exist "%TMP_FILE%" del /q "%TMP_FILE%"
+echo COMPILE FAILED. Do not release any existing executable.
+popd
+exit /b 1
 
-echo Compiling "%SRC_FILE%" to "%EXE_FILE%" (ASCII Fast Version, Pre Alt+Tab)...
-%COMPILER% "%SRC_FILE%" %C_FLAGS% -o "%EXE_FILE%" %LIBS%
-
-if errorlevel 1 (
-    echo. & echo ********** COMPILE FAILED **********
-) else (
-    echo. & echo ********** COMPILE SUCCESSFUL **********
-    echo Executable file: "%EXE_FILE%" created.
-)
-
-echo.
-pause
-goto :eof
-
-:error_end
-echo.
-pause
-
-:eof
+:usage
+echo ERROR: Specify the absolute path to a trusted gcc.exe.
+echo Usage: compile_get_time_sendinput_ascii_fast.bat "C:\path\to\gcc.exe"
+exit /b 2
