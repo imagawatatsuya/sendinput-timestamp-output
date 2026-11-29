@@ -36,23 +36,30 @@ https://github.com/imagawatatsuya/sendinput-timestamp-output/releases
 ## 使い方
 ### 日本語曜日版
 `get_time_sendinput_win_wchar.exe`をダブルクリックすると、テキスト入力領域にタイムスタンプ（半角英数字・記号と日本語曜日）が自動的に出力される。
-特に、低スペック（Core i5-8350U メモリ8GB以下）のWindowsパソコンにおいて効果を発揮する。
+特に、Core i5-8400・メモリ8GBのWindows 11環境での入力の確実性を優先する。
 
 ### ASCII高速版
 `get_time_sendinput_ascii_fast.exe`をダブルクリックすると、テキスト入力領域にASCII形式のタイムスタンプが自動的に出力される。
 ブラウザのURL欄、日本語テキストエディタなど、IMEの影響を受けやすい入力先を意識した派生版。標準 `Edit` / `RichEdit` 系では直接挿入を優先し、従来の1文字ずつの送信はフォールバックとして残している。
 
-初回の実行時にはダイアログが表示されるので **「詳細情報」** という部分をクリックする
+### 実行ファイルの安全確認
 
-![image](https://github.com/user-attachments/assets/5f6bd6ce-de10-4632-b9ed-18a5cdb5e393)
+SmartScreenなどの警告が表示された場合、安易に回避せず、配布元・バージョン・SHA-256を確認する。安全性を確認できないEXEは実行しない。旧リリース0.1の公開バイナリはこの改修の検証対象外であり、現行ソースとの一致は未確認。
 
-初回のみ、許可を求めるダイアログが表示されます。Windowsの仕様です。
+### ソースからのビルド
 
-**「実行」** ボタンをクリックする
+信頼できるMinGW-w64 GCCを用い、バッチにgcc.exeの絶対パスを渡す。通常ユーザー権限で実行する。
 
-![image](https://github.com/user-attachments/assets/e4ba3b29-0fce-46d4-aaee-6015ae06f63f)
+```powershell
+Get-Command gcc.exe -All | Select-Object Source
+$gcc = 'C:\msys64\ucrt64\bin\gcc.exe' # 実際の信頼済みパスに置換
+& .\compile_get_time_sendinput_win_wchar.bat $gcc
+if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
+```
 
-**2度目の実行からはダイアログは表示されません。**
+ASCII版も同様。ビルドの詳細、PE検査、配布前の確認事項は [セキュリティ改修・検証手順](docs/security-hardening.md) を参照する。
+
+セキュリティ方針: [SECURITY.md](SECURITY.md)
 
 ## 前提
 テキストエディタやMicrosoft Word等における利用は想定していない。マクロによるタイムスタンプ生成を推奨する。
