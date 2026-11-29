@@ -104,16 +104,25 @@ static BOOL save_settings(const wchar_t *path, const SETTINGS *s) {
     unsigned char bytes[CONFIG_SIZE];
     wchar_t temp[MAX_PATH];
     DWORD n = 0, attr;
-    if (!encode_settings(s, bytes) || !settings_path(temp, L"timestamp.cfg.tmp")) return FALSE;
+    if (!encode_settings(s, bytes) ||
+        wcslen(path) + ARRAYSIZE(L".00000000.00000000.00.tmp") > ARRAYSIZE(temp)) return FALSE;
     attr = GetFileAttributesW(path);
     if (attr == INVALID_FILE_ATTRIBUTES) {
         if (GetLastError() != ERROR_FILE_NOT_FOUND) return FALSE;
     } else if (attr & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_DEVICE)) {
         return FALSE;
     }
-    /* CREATE_NEW never opens or deletes a pre-existing temporary file. */
-    HANDLE h = CreateFileW(temp, GENERIC_WRITE, 0, NULL, CREATE_NEW,
-        FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT, NULL);
+    /* Each writer gets a sibling file. A stale file or another writer cannot
+       block saves at a single fixed name. CREATE_NEW protects existing files. */
+    unsigned long pid = GetCurrentProcessId(), tick = GetTickCount();
+    HANDLE h = INVALID_HANDLE_VALUE;
+    for (unsigned attempt = 0; attempt < 16; ++attempt) {
+        if (swprintf_s(temp, MAX_PATH, L"%ls.%08lX.%08lX.%02X.tmp", path, pid, tick, attempt) < 0)
+            return FALSE;
+        h = CreateFileW(temp, GENERIC_WRITE, 0, NULL, CREATE_NEW,
+            FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT, NULL);
+        if (h != INVALID_HANDLE_VALUE || GetLastError() != ERROR_FILE_EXISTS) break;
+    }
     if (h == INVALID_HANDLE_VALUE) return FALSE;
     BOOL ok = WriteFile(h, bytes, sizeof(bytes), &n, NULL) &&
         n == sizeof(bytes) && FlushFileBuffers(h);

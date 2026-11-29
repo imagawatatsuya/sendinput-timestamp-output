@@ -96,5 +96,5 @@ if ($LASTEXITCODE -ne 0) { throw 'Tests failed' }
 | 既存単体テスト | スタック保護付きで合格報告あり |
 | 静的解析・スタック保護生成・簡易実機試験 | 日本語曜日版で合格報告あり |
 | 正式負荷・回帰試験、ASCII版の検証 | 未完了 |
-| GUIの実装 | feature/timestamp-settings に実装済み。Windows試験待ち（本書の既存検証とは別） |
+| GUIの実装 | feature/timestamp-settings でWindowsビルド・基本動作を確認。詳細は [GUI検証記録](gui-verification.md) |
 | main統合・リリース | 未実施 |

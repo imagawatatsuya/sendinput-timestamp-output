@@ -41,7 +41,7 @@ wchar_input_test.exe
 
 設定GUI追加版では別途 [GUI実装・テスト手順](gui-implementation.md) の設定ファイル・和暦・実機試験を実施する。
 
-単体テストはブラウザ、IME、UIPI、実際のフォーカス遷移、OSによるイベント受理を再現しない。実機試験の代替ではない。
+単体テストで入力イベントの順序と件数を検証する。ブラウザ、IME、UIPI、実際のフォーカス遷移とOSによるイベント受理は上記マトリクスで確認する。設定GUI側のWindows検証結果は[GUI検証記録](gui-verification.md)を参照。
 
 ## 記録
 

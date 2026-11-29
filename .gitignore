@@ -6,3 +6,4 @@
 # Per-executable local preferences, not source artifacts
 /timestamp.cfg
 /timestamp.cfg.tmp
+/timestamp.cfg.*.tmp

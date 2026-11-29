@@ -47,7 +47,7 @@ https://github.com/imagawatatsuya/sendinput-timestamp-output/releases
 
 設定はEXEと同じ信頼できるローカルフォルダの `timestamp.cfg`（固定12バイト）に保存される。設定ファイルがなければ従来の書式。破損・アクセス拒否時は入力を中止する。ネットワークドライブ・長いパス・書き込み権限のないフォルダはサポート外（管理者権限で実行しない）。任意文字列・マクロ機能は提供しない。
 
-開発中の機能であり、WindowsでのGUI・セキュリティ・容量検証完了後に正式配布する。詳細: [GUI実装・テスト手順](docs/gui-implementation.md)。
+Windowsでのビルド、単体テスト、GUIの基本操作、容量・依存DLLを確認済み。配布前のChrome／EdgeとIMEの回帰試験は未完了。[GUI実装・テスト手順](docs/gui-implementation.md)と[検証記録](docs/gui-verification.md)を参照。
 
 ## 使い方
 ### 日本語曜日版
